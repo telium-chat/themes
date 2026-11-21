@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 320 180">
+  <rect width="320" height="180" fill="oklch(96.5% 0.012 75)" />
+  <rect x="18" y="18" width="284" height="92" rx="10" fill="oklch(97.5% 0.01 75)" stroke="oklch(88% 0.015 75)" />
+  <rect x="30" y="34" width="150" height="10" rx="5" fill="oklch(24% 0.02 60)" />
+  <rect x="30" y="52" width="200" height="8" rx="4" fill="oklch(46% 0.015 60)" />
+  <rect x="30" y="66" width="120" height="8" rx="4" fill="oklch(46% 0.015 60)" />
+  <rect x="30" y="86" width="80" height="12" rx="6" fill="oklch(58% 0.13 45)" />
+  <circle cx="40" cy="140" r="12" fill="oklch(94.5% 0.013 75)" stroke="oklch(88% 0.015 75)" />
+  <circle cx="70" cy="140" r="12" fill="oklch(94.5% 0.013 75)" stroke="oklch(88% 0.015 75)" />
+  <circle cx="100" cy="140" r="12" fill="oklch(58% 0.13 45)" />
+  <text x="290" y="166" text-anchor="end" font-family="Georgia, serif" font-size="12" fill="oklch(46% 0.015 60)">warm daylight</text>
+</svg>

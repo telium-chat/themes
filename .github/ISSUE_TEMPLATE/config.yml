@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Telium app issues
+    url: https://github.com/telium-chat/telium/issues
+    about: Problems with the app itself, not with themes.
+  - name: Questions and help
+    url: https://github.com/telium-chat/telium/discussions
+    about: Ask before filing if you are unsure whether something is a theme problem.

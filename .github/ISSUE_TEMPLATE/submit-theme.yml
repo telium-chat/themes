@@ -1,0 +1,54 @@
+name: Submit a theme
+description: Add your theme to the Telium theme marketplace.
+labels: ['theme']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is turned into a one-entry pull request against
+        `themes/` by automation. The file is validated and moderated
+        (blocklist plus an AI pass over the text) before the pull request
+        opens, and the same checks run again on the pull request itself — a
+        maintainer merges it after both are green.
+
+        The format is a BetterDiscord-style `.theme.css`: a `/** ... */` meta
+        header with `@name`, `@author` and `@description`, followed by
+        arbitrary CSS. The rules are documented in the
+        [repository README](https://github.com/telium-chat/themes#theme-format).
+  - type: textarea
+    id: theme-css
+    attributes:
+      label: Theme file
+      description: The full contents of your `.theme.css`, header included.
+      placeholder: |
+        ```css
+        /**
+         * @name    Midnight Glass
+         * @author  nova
+         * @version 1.0.0
+         * @description A glassy dark theme.
+         * @license MIT
+        */
+
+        :root { --background: oklch(14% 0.02 286); }
+        ```
+    validations:
+      required: true
+  - type: input
+    id: thumbnail-url
+    attributes:
+      label: Thumbnail URL
+      description: Optional but strongly recommended — a 16:9 image shown in the marketplace grid. Direct URL to a png/jpg/webp.
+      placeholder: https://example.org/midnight-glass.png
+  - type: checkboxes
+    id: ownership
+    attributes:
+      label: Ownership
+      options:
+        - label: I made this theme myself, or I have the right to submit it under its license.
+          required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Optional. Anything a maintainer should know that the file does not say.

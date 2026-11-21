@@ -1,0 +1,33 @@
+/**
+ * @name    Warm Paper
+ * @author  Telium
+ * @version 1.0.0
+ * @description A daylight theme with a lamp's warmth in the paper.
+ * @license MIT
+ * @tags    light, warm, paper, official
+ * @website https://github.com/telium-chat/themes
+*/
+
+:root {
+  --background: oklch(96.5% 0.012 75);
+  --background-secondary: oklch(95.5% 0.014 75);
+  --surface: oklch(97.5% 0.01 75);
+  --surface-secondary: oklch(95% 0.012 75);
+  --surface-tertiary: oklch(94% 0.014 75);
+  --border: oklch(88% 0.015 75);
+  --border-secondary: oklch(91% 0.014 75);
+  --separator: oklch(90% 0.014 75);
+  --foreground: oklch(24% 0.02 60);
+  --muted: oklch(46% 0.015 60);
+  --accent: oklch(58% 0.13 45);
+  --accent-solid: oklch(58% 0.13 45);
+  --rail: oklch(94.5% 0.013 75);
+  --rail-hover: oklch(91% 0.015 75);
+  --rail-active: oklch(88% 0.016 75);
+  --strip: oklch(92% 0.014 75);
+}
+
+/* Serif reading for long messages: the whole point of a paper theme. */
+.markup {
+  font-family: Georgia, 'Times New Roman', serif;
+}

@@ -1,0 +1,35 @@
+/**
+ * @name    Midnight Glass
+ * @author  Telium
+ * @version 1.0.0
+ * @description A glassy dark theme: deep violet-charcoal surfaces with frosted accents.
+ * @license MIT
+ * @tags    dark, glass, violet, official
+ * @website https://github.com/telium-chat/themes
+*/
+
+/* The palette rides the app's own tokens, so every component follows. */
+:root {
+  --background: oklch(13.5% 0.022 286);
+  --background-secondary: oklch(15.5% 0.024 286);
+  --surface: oklch(16.5% 0.026 286);
+  --surface-secondary: oklch(19.5% 0.028 286);
+  --surface-tertiary: oklch(23% 0.03 286);
+  --border: oklch(25% 0.028 286);
+  --border-secondary: oklch(21% 0.026 286);
+  --separator: oklch(22% 0.026 286);
+  --foreground: oklch(94.5% 0.005 286);
+  --muted: oklch(71% 0.012 286);
+  --accent: oklch(72% 0.14 302);
+  --accent-solid: oklch(56% 0.16 302);
+  --rail: oklch(12% 0.02 286);
+  --rail-hover: oklch(15% 0.024 286);
+  --rail-active: oklch(18% 0.028 286);
+  --strip: oklch(11.5% 0.018 286);
+}
+
+/* Frosted card edges, the "glass" of the name. */
+.rail-tile__face,
+.panel {
+  backdrop-filter: blur(6px);
+}

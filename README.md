@@ -1,2 +1,191 @@
-# themes
-Custom telium themes made by the community
+# Telium Themes
+
+The community theme marketplace for [Telium](https://github.com/telium-chat/telium).
+Themes are BetterDiscord-style `.theme.css` files: one file whose meta header
+(`@name`, `@author`, `@description`) is read by machines and whose CSS body is
+applied over the app as-is. Everything here runs on GitHub — no server, no
+database.
+
+```
+submit an issue ──▶ theme-pr.yml turns it into a pull request
+                    (validate-theme.mjs + moderate-theme.mjs run first,
+                     and again on every PR update)
+                          │
+                          ▼
+               a maintainer merges
+                          │
+                          ▼
+catalog.yml rebuilds catalog.json hourly, refreshing download
+counts from the jsDelivr stats API (per-file hit counts for
+files served from this repo)
+                          │
+                          ▼
+the Telium client lists themes from catalog.json and installs
+the raw .theme.css with one click
+```
+
+## Submitting a theme
+
+1. Open a new issue with the **Submit a theme** template.
+2. Paste the full contents of your `.theme.css` (BetterDiscord header included),
+   and a URL to a thumbnail (optional but strongly recommended — it is what
+   people see in the marketplace grid).
+3. The bot validates the file, moderates it (blocklist plus an AI moderation
+   pass over the text), and opens a pull request. A maintainer merges it.
+4. Your theme appears in the app under **Settings → Themes → Theme
+   marketplace**.
+
+Pull requests are equally welcome if you prefer Git — the same validators and
+the same moderation run on them.
+
+## Theme format
+
+`themes/<id>/<id>.theme.css`, where `<id>` is a lowercase slug (3–40 chars).
+The file must start with a BetterDiscord meta block; `@name`, `@author` and
+`@description` are required:
+
+```css
+/**
+ * @name    Midnight Glass
+ * @author  nova
+ * @version 1.2.0
+ * @description A glassy dark theme.
+ * @license MIT
+ * @tags    dark, glass, blur
+*/
+
+:root { --background: oklch(14% 0.02 286); }
+```
+
+Optional header fields the marketplace understands: `@version`, `@license`,
+`@tags` (comma-separated), `@website`, `@source`, `@authorLink`.
+
+Put a thumbnail at `themes/<id>/thumbnail.png` (jpg/webp also accepted,
+≤200 KB). Themes are capped at 512 KB.
+
+### What a theme can style
+
+Telium's palette is CSS custom properties, so most themes only need to
+override variables on `:root`:
+
+| Token | Role |
+|---|---|
+| `--background`, `--background-secondary` | page and app background |
+| `--surface`, `--surface-secondary`, `--surface-tertiary` | cards, panels, inputs |
+| `--border`, `--border-secondary`, `--separator` | edges |
+| `--foreground`, `--muted` | text |
+| `--accent`, `--accent-solid`, `--accent-hover`, `--accent-soft` | links, buttons, highlights |
+| `--rail`, `--rail-hover`, `--rail-active`, `--strip` | the guild rail |
+
+But this is full BetterDiscord parity — arbitrary selectors are allowed too
+(`.rail-tile__face { border-radius: 9999px; }` and so on). The theme engine
+layers the file over the app's own palette; the six-knob schemes in the app
+keep working underneath.
+
+## Moderation and quality
+
+Nothing merges without three passes over the submission:
+
+1. **`validate-theme.mjs`** — mechanical checks: meta header present, id
+   slug-shaped, size caps, thumbnail format and size, **and a CSS linter**
+   (unbalanced or unclosed braces, unterminated comments or strings, HTML
+   tags or markdown fences pasted into the file, files with no actual
+   declarations). This layer needs no key and no network, so it runs on
+   every path.
+2. **`moderate-theme.mjs`, appropriateness pass** — a blocklist scan
+   (leetspeak-normalised) over every field *and* the CSS body, then an AI
+   moderation pass (OpenAI moderation endpoint, `MODERATION_API_KEY`
+   secret) over the name, author, description and tags.
+3. **`moderate-theme.mjs`, code review pass** — a second AI job that reads
+   the CSS and judges whether the theme **works**: selectors that can never
+   match, declarations with no effect, overrides of custom properties the
+   app never reads, or a file whose visible effect contradicts its own
+   header. Ugly-but-working themes pass; taste is not the reviewer's job.
+
+If the key is set and the endpoint is unreachable, the check **fails
+closed** — a submission is never waved through because a reviewer was down.
+With no key configured, gate 1 still runs everywhere and gates 2–3 run as
+the blocklist/linter only.
+
+A flagged or broken submission never becomes a pull request, and a PR that
+edits a theme into something flagged or broken fails its required check.
+Human merge is the final gate either way.
+
+## One-time setup
+
+- Create the labels `theme`, `moderated`, and `flagged` (GitHub does not
+  create labels named in issue templates).
+- Add `MODERATION_API_KEY` as an Actions secret (optional — without it the
+  blocklist still runs, and the AI pass is skipped with a note).
+- Optional: a `THEMES_BOT_TOKEN` PAT so bot-created PRs trigger CI without
+  manual approval, mirroring `REGISTRY_BOT_TOKEN` in the main repo.
+- Serve through jsDelivr (automatic for any public GitHub repo) so the client
+  can resolve `cdn.jsdelivr.net/gh/telium-chat/themes@main/...` URLs and the
+  hourly workflow can read per-file download counts.
+
+## Testing without making anything public
+
+The pipeline and the app test separately, because they have different
+privacy limits: GitHub Actions, issue forms and secrets all work in private
+repositories, but **jsDelivr and unauthenticated raw URLs only serve public
+repos** — so the client can't fetch a catalog from a private repo. Local
+testing covers the client; a private test repo covers the pipeline.
+
+### 1. The client, fully local (no GitHub at all)
+
+```bash
+# In the themes repo:
+THEMES_CDN_BASE=http://127.0.0.1:8787 node scripts/build-catalog.mjs --no-counts
+node scripts/dev-serve.mjs           # serves catalog + themes + thumbnails
+
+# In telium/web (restart the dev server after setting this):
+VITE_TELIUM_THEMES_URL=http://127.0.0.1:8787/catalog.json npm run dev
+```
+
+Settings → Themes now shows this repo's catalog from your machine:
+thumbnails, search, install/apply/remove, favorites, and the trending row
+all work. To exercise download counts and the weekly rotation, hand-edit
+`downloads` in `catalog.json` (the local build writes zeros) — trending is a
+pure function of those numbers and the ISO week, so changing counts and
+reload shows the same card order a real week boundary would produce.
+
+### 2. The submission pipeline, in a private test repo
+
+Push `telium-themes/` to a **private** repo and file a test issue. Everything
+mechanical works there on the free plan: the issue form, the
+`theme-pr.yml` workflow, `MODERATION_API_KEY` as an Actions secret, the
+bot-opened pull request, and re-validation on the PR. The client can't read
+the private catalog, so pair this with step 1: after merging locally, run
+`git pull && node scripts/build-catalog.mjs --no-counts` and keep the dev
+server pointed at the checkout.
+
+Moderation also runs locally with no CI and no repo at all:
+
+```bash
+MODERATION_API_KEY=sk-... node scripts/moderate-theme.mjs themes/midnight-glass
+```
+
+### 3. The real CDN path, before the real repo exists
+
+jsDelivr needs a public repo, so the one thing that can't be tested
+privately is the production fetch (CDN URLs + real download counts). A
+throwaway **public** repo with an unguessable name works for that — the
+name is the only thing disclosed, and the client is pointed at it by
+`VITE_TELIUM_THEMES_URL` — and can be deleted afterwards. This is the only
+step that ever needs to be public, and nothing in it has to be the final
+`telium-chat/themes`.
+
+### 4. Unit tests
+
+```bash
+cd telium/web && npm test          # or: npx vitest run src/test/themes.test.js src/test/theme-marketplace.test.jsx
+```
+
+## Scripts
+
+| Script | Role |
+|---|---|
+| `scripts/theme-issue.mjs` | turns a submitted issue into the files of one PR |
+| `scripts/validate-theme.mjs` | mechanical checks, usable standalone |
+| `scripts/moderate-theme.mjs` | blocklist + AI moderation, usable standalone |
+| `scripts/build-catalog.mjs` | rebuilds `catalog.json`, merging download counts |

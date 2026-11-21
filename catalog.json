@@ -1,0 +1,39 @@
+{
+  "generatedAt": "2026-11-21T07:02:09.472Z",
+  "themes": [
+    {
+      "id": "midnight-glass",
+      "name": "Midnight Glass",
+      "author": "Telium",
+      "version": "1.0.0",
+      "description": "A glassy dark theme: deep violet-charcoal surfaces with frosted accents.",
+      "tags": [
+        "dark",
+        "glass",
+        "violet",
+        "official"
+      ],
+      "license": "MIT",
+      "downloads": 0,
+      "thumbnailUrl": "https://cdn.jsdelivr.net/gh/telium-chat/themes@main/themes/midnight-glass/thumbnail.svg",
+      "cssUrl": "https://cdn.jsdelivr.net/gh/telium-chat/themes@main/themes/midnight-glass/midnight-glass.theme.css"
+    },
+    {
+      "id": "warm-paper",
+      "name": "Warm Paper",
+      "author": "Telium",
+      "version": "1.0.0",
+      "description": "A daylight theme with a lamp's warmth in the paper.",
+      "tags": [
+        "light",
+        "warm",
+        "paper",
+        "official"
+      ],
+      "license": "MIT",
+      "downloads": 0,
+      "thumbnailUrl": "https://cdn.jsdelivr.net/gh/telium-chat/themes@main/themes/warm-paper/thumbnail.svg",
+      "cssUrl": "https://cdn.jsdelivr.net/gh/telium-chat/themes@main/themes/warm-paper/warm-paper.theme.css"
+    }
+  ]
+}

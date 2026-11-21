@@ -1,0 +1,46 @@
+name: Catalog
+
+# Rebuilds catalog.json hourly, refreshing per-file download counts from the
+# jsDelivr stats API. A stats outage keeps yesterday's numbers rather than
+# zeroing the marketplace; a run with no changes commits nothing.
+
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: catalog
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+
+      - name: Validate, then build the catalog
+        run: |
+          node scripts/validate-theme.mjs --all themes
+          node scripts/build-catalog.mjs
+
+      - name: Commit when it changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name  'telium-themes'
+          git config user.email 'telium-themes@users.noreply.github.com'
+          if git diff --quiet catalog.json data/; then
+            echo "nothing changed this hour"
+            exit 0
+          fi
+          git add catalog.json data/
+          git commit -m "catalog: refresh download counts"
+          git push origin main

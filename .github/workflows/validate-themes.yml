@@ -1,0 +1,47 @@
+name: Validate themes
+
+# Runs the format validator and the moderation bot check on every pull
+# request that touches the marketplace, so a theme edited directly in a PR
+# answers to exactly the same checks as one submitted through an issue.
+# Make this a required status check and nothing flagged reaches main.
+
+on:
+  pull_request:
+    paths:
+      - 'themes/**'
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+
+      - name: Validate every theme
+        run: node scripts/validate-theme.mjs --all themes
+
+      - name: Moderate the changed themes
+        env:
+          MODERATION_API_KEY: ${{ secrets.MODERATION_API_KEY }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          # The pull request's diff against the base: added or modified theme
+          # directories, one check per line. Merges are human decisions, but a
+          # flagged diff fails this check first.
+          CHANGED=$(git diff --name-only origin/"$BASE_REF"...HEAD \
+            | grep -E '^themes/[a-z0-9-]+/' | cut -d/ -f2 | sort -u)
+          status=0
+          for id in $CHANGED; do
+            echo "moderating themes/$id"
+            node scripts/moderate-theme.mjs "themes/$id" || status=1
+          done
+          exit $status
+
+      - name: The catalog must build
+        run: node scripts/build-catalog.mjs --no-counts

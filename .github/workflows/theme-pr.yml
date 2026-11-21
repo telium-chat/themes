@@ -1,0 +1,153 @@
+name: Theme submissions
+
+# The "Submit a theme" issue form files a prefilled issue with the `theme`
+# label; this workflow validates it, runs the moderation bot check, and turns
+# it into a one-entry pull request, commenting the link back. Nothing is
+# committed unless both the format validator and the moderator pass.
+#
+# The 'theme' label has to exist before the first submission arrives; GitHub
+# does not create labels named in issue forms.
+#
+# If THEMES_BOT_TOKEN is configured, the resulting PR triggers CI normally.
+# Otherwise GitHub requires a maintainer to approve workflow runs on PRs
+# created with GITHUB_TOKEN. See the README for the one-time setup.
+#
+# One submission at a time: two overlapping issues would each commit against
+# the same directory. The runs are short; queueing is free.
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: themes
+  cancel-in-progress: false
+
+jobs:
+  entry:
+    if: contains(github.event.issue.labels.*.name, 'theme')
+    runs-on: ubuntu-latest
+    steps:
+      # Every `uses:` below names a commit, not a tag — the same discipline
+      # as the main repository's workflows. The trailing comment is the
+      # release that commit was.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+
+      - name: Read the issue and prepare the theme
+        id: entry
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue view "${{ github.event.issue.number }}" --json body --jq .body > issue-body.md
+          set +e
+          node scripts/theme-issue.mjs \
+            --body-file issue-body.md \
+            --created "${{ github.event.issue.created_at }}" \
+            --issue-number "${{ github.event.issue.number }}" \
+            > entry.log 2>&1
+          code=$?
+          cat entry.log
+          echo "exit=$code" >> "$GITHUB_OUTPUT"
+
+      # The separate bot check, on the same files the PR would carry. It runs
+      # BEFORE the pull request exists: a flagged submission never becomes one.
+      - name: Moderate the theme
+        id: moderation
+        if: steps.entry.outputs.exit == '0'
+        env:
+          MODERATION_API_KEY: ${{ secrets.MODERATION_API_KEY }}
+        run: |
+          set +e
+          node scripts/moderate-theme.mjs "themes/${{ steps.entry.outputs.slug }}" \
+            > moderation.log 2>&1
+          code=$?
+          cat moderation.log
+          echo "exit=$code" >> "$GITHUB_OUTPUT"
+
+      - name: Open the pull request
+        if: steps.entry.outputs.exit == '0' && steps.moderation.outputs.exit == '0'
+        env:
+          GH_TOKEN: ${{ secrets.THEMES_BOT_TOKEN || github.token }}
+          NUMBER: ${{ github.event.issue.number }}
+          IDENTITY: ${{ steps.entry.outputs.identity }}
+          TITLE: ${{ steps.entry.outputs.title }}
+        run: |
+          git config user.name  'telium-themes'
+          git config user.email 'telium-themes@users.noreply.github.com'
+          BRANCH="theme-${IDENTITY}-${NUMBER}"
+          git checkout -b "$BRANCH"
+          # Rebuild so the PR carries a catalog that already lists the theme
+          # (download counts are zero until the CDN has seen the file).
+          node scripts/build-catalog.mjs --no-counts >/dev/null
+          git add themes/ catalog.json data/
+          git commit -m "theme: ${TITLE} (#${NUMBER})"
+          git pull --rebase --autostash origin main
+          git push origin "$BRANCH"
+
+          cat > pr-body.md <<'EOF'
+          From theme submission #ISSUE_NUMBER (Closes #ISSUE_NUMBER).
+
+          `scripts/theme-issue.mjs` rebuilt the files from the issue: the CSS was
+          written verbatim after the BetterDiscord header parsed, the id comes
+          from `@name`, and the format validator ran on it here and will run
+          again on this pull request. The moderation bot check passed before
+          this PR was opened (blocklist scan, plus the AI moderation pass when
+          `MODERATION_API_KEY` is configured) — the verdict is on the issue.
+
+          Nothing merges by itself. A maintainer reviews and merges; the
+          hourly catalog workflow then publishes the listing with download
+          counts.
+          EOF
+          sed -i "s/ISSUE_NUMBER/$NUMBER/g" pr-body.md
+
+          PR_URL=$(gh pr create \
+            --base main \
+            --head "$BRANCH" \
+            --title "$TITLE" \
+            --body-file pr-body.md)
+
+          gh issue comment "$NUMBER" \
+            --body "Validated and the moderation check passed — opened this as $TITLE: $PR_URL — a maintainer merges after the checks on the pull request go green. (If no bot token is configured, a maintainer may first need to approve the workflow runs.)"
+
+      - name: Report the moderation flag
+        if: steps.entry.outputs.exit == '0' && steps.moderation.outputs.exit != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.issue.number }}
+        run: |
+          {
+            echo "The moderation check did not pass, so no pull request was opened:"
+            echo '```'
+            cat moderation.log
+            echo '```'
+            echo "If a check above is wrong (moderators are machines), say so and a maintainer will look. The issue stays open until then; nothing was written to the marketplace."
+          } > flag.md
+          gh issue comment "$NUMBER" --body-file flag.md
+          gh issue edit "$NUMBER" --add-label flagged
+
+      - name: Close as a duplicate
+        if: steps.entry.outputs.exit == '3'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.issue.number }}
+        run: |
+          gh issue comment "$NUMBER" --body-file entry.log
+          gh issue close "$NUMBER" --reason "not planned"
+
+      - name: Report the failure
+        if: steps.entry.outputs.exit != '0' && steps.entry.outputs.exit != '3'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.issue.number }}
+        run: |
+          gh issue comment "$NUMBER" --body-file entry.log
+          gh issue comment "$NUMBER" --body "The theme was not applied, and this issue stays open — fix what the message above names and resubmit, or ask here and someone will help."
