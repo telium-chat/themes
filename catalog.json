@@ -1,16 +1,34 @@
 {
-  "generatedAt": "2026-11-22T02:18:39.173Z",
+  "generatedAt": "2026-11-22T04:45:44.648Z",
   "themes": [
+    {
+      "id": "ember-glow",
+      "name": "Ember Glow",
+      "author": "test-pilot",
+      "version": "1.0.0",
+      "description": "A warm ember-dark theme with molten orange accents.",
+      "tags": [
+        "dark",
+        "warm",
+        "orange",
+        "test"
+      ],
+      "license": "MIT",
+      "downloads": 0,
+      "thumbnailUrl": null,
+      "cssUrl": "https://cdn.jsdelivr.net/gh/telium-chat/themes@main/themes/ember-glow/ember-glow.theme.css"
+    },
     {
       "id": "midnight-glass",
       "name": "Midnight Glass",
       "author": "Telium",
-      "version": "1.0.0",
-      "description": "A glassy dark theme: deep violet-charcoal surfaces with frosted accents.",
+      "version": "2.0.0",
+      "description": "Deep midnight blue with a cyan glass sheen — unmistakably not the default.",
       "tags": [
         "dark",
+        "blue",
+        "cyan",
         "glass",
-        "violet",
         "official"
       ],
       "license": "MIT",

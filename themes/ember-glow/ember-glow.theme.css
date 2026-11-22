@@ -1,0 +1,28 @@
+/**
+ * @name    Ember Glow
+ * @author  test-pilot
+ * @version 1.0.0
+ * @description A warm ember-dark theme with molten orange accents.
+ * @license MIT
+ * @tags    dark, warm, orange, test
+ * @website https://github.com/telium-chat/themes
+*/
+
+:root {
+  --background: oklch(17% 0.02 45);
+  --background-secondary: oklch(19.5% 0.024 45);
+  --surface: oklch(22% 0.028 45);
+  --surface-secondary: oklch(25% 0.032 45);
+  --surface-tertiary: oklch(28% 0.036 45);
+  --border: oklch(30% 0.034 45);
+  --border-secondary: oklch(26% 0.03 45);
+  --separator: oklch(27% 0.032 45);
+  --foreground: oklch(94% 0.012 60);
+  --muted: oklch(72% 0.02 60);
+  --accent: oklch(74% 0.15 45);
+  --accent-solid: oklch(60% 0.16 40);
+  --rail: oklch(15% 0.018 45);
+  --rail-hover: oklch(18% 0.022 45);
+  --rail-active: oklch(21% 0.026 45);
+  --strip: oklch(14.5% 0.016 45);
+}
