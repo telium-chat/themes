@@ -12,7 +12,8 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { join, normalize, extname } from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 
 const ROOT = process.cwd();
 const PORT = Number(process.argv[2] || process.env.PORT || 8787);
@@ -30,20 +31,27 @@ const TYPES = {
   '.md': 'text/plain; charset=utf-8',
 };
 
-const git = (...args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' }).trim();
+const execFileAsync = promisify(execFile);
+const git = (...args) => execFileAsync('git', args, { cwd: ROOT, encoding: 'utf8' }).then(
+  (out) => String(out.stdout).trim(),
+);
 
-function syncOnce() {
+/// Async end to end: a sync that hits a slow GitHub round-trip must never
+/// block the HTTP event loop — it used to run git synchronously, and every
+/// theme download that started during the 30-second window stalled until git
+/// came back, freezing the client's download bar against a dead connection.
+async function syncOnce() {
   try {
-    git('fetch', 'origin', 'main');
-    const behind = git('rev-list', '--count', 'HEAD..origin/main');
+    await git('fetch', 'origin', 'main');
+    const behind = await git('rev-list', '--count', 'HEAD..origin/main');
     if (behind === '0') return;
     console.log(`main is ${behind} commit${behind === '1' ? '' : 's'} behind — pulling`);
     // The local copy of catalog.json carries local URLs and is rebuilt right
     // after the pull, so discard it first: keeping it would conflict with the
     // upstream catalog on every sync.
-    try { git('checkout', '--', 'catalog.json'); } catch { /* not modified */ }
-    git('pull', '--rebase', '--autostash', 'origin', 'main');
-    execFileSync(process.execPath, ['scripts/build-catalog.mjs', '--no-counts'], {
+    try { await git('checkout', '--', 'catalog.json'); } catch { /* not modified */ }
+    await git('pull', '--rebase', '--autostash', 'origin', 'main');
+    await execFileAsync(process.execPath, ['scripts/build-catalog.mjs', '--no-counts'], {
       cwd: ROOT,
       env: { ...process.env, THEMES_CDN_BASE: process.env.THEMES_CDN_BASE || LOCAL_BASE },
     });
