@@ -1,31 +1,31 @@
 /**
  * @name    Midnight Glass
  * @author  Telium
- * @version 1.0.0
- * @description A glassy dark theme: deep violet-charcoal surfaces with frosted accents.
+ * @version 2.0.0
+ * @description Deep midnight blue with a cyan glass sheen — unmistakably not the default.
  * @license MIT
- * @tags    dark, glass, violet, official
+ * @tags    dark, blue, cyan, glass, official
  * @website https://github.com/telium-chat/themes
 */
 
 /* The palette rides the app's own tokens, so every component follows. */
 :root {
-  --background: oklch(13.5% 0.022 286);
-  --background-secondary: oklch(15.5% 0.024 286);
-  --surface: oklch(16.5% 0.026 286);
-  --surface-secondary: oklch(19.5% 0.028 286);
-  --surface-tertiary: oklch(23% 0.03 286);
-  --border: oklch(25% 0.028 286);
-  --border-secondary: oklch(21% 0.026 286);
-  --separator: oklch(22% 0.026 286);
-  --foreground: oklch(94.5% 0.005 286);
-  --muted: oklch(71% 0.012 286);
-  --accent: oklch(72% 0.14 302);
-  --accent-solid: oklch(56% 0.16 302);
-  --rail: oklch(12% 0.02 286);
-  --rail-hover: oklch(15% 0.024 286);
-  --rail-active: oklch(18% 0.028 286);
-  --strip: oklch(11.5% 0.018 286);
+  --background: oklch(16% 0.03 250);
+  --background-secondary: oklch(18.5% 0.034 250);
+  --surface: oklch(20% 0.038 250);
+  --surface-secondary: oklch(23.5% 0.042 250);
+  --surface-tertiary: oklch(27% 0.046 250);
+  --border: oklch(29% 0.042 250);
+  --border-secondary: oklch(25% 0.038 250);
+  --separator: oklch(26% 0.04 250);
+  --foreground: oklch(95% 0.012 220);
+  --muted: oklch(72% 0.028 220);
+  --accent: oklch(79% 0.125 210);
+  --accent-solid: oklch(58% 0.13 220);
+  --rail: oklch(14% 0.028 250);
+  --rail-hover: oklch(17% 0.032 250);
+  --rail-active: oklch(20% 0.036 250);
+  --strip: oklch(13.5% 0.026 250);
 }
 
 /* Frosted card edges, the "glass" of the name. */
