@@ -1,16 +1,23 @@
 // A throwaway static file server for testing the marketplace against this
 // repository without making it public: point the client at this server via
-// VITE_TELIUM_THEMES_URL and rebuild the catalog with THEMES_CDN_BASE set to
-// the same address, so every cssUrl/thumbnailUrl in the catalog resolves to
-// your machine. CORS is open on purpose — the dev client is a different
-// origin. Binds 127.0.0.1 only. Not a production server.
+// VITE_TELIUM_THEMES_URL, and every cssUrl/thumbnailUrl in the catalog
+// resolves to your machine. CORS is open on purpose — the dev client is a
+// different origin. Binds 127.0.0.1 only. Not a production server.
+//
+// While it runs it also keeps the checkout in step with GitHub: once a
+// minute it fetches, pulls when main has moved, and rebuilds the catalog
+// with local URLs — so a merged submission appears here (and, within the
+// client's refresh interval, in the app) without anyone touching a terminal.
 
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { join, normalize, extname } from 'node:path';
+import { execFileSync } from 'node:child_process';
 
 const ROOT = process.cwd();
 const PORT = Number(process.argv[2] || process.env.PORT || 8787);
+const LOCAL_BASE = `http://127.0.0.1:${PORT}`;
+const SYNC_MS = Number(process.env.THEMES_SYNC_MS || 60_000);
 
 const TYPES = {
   '.css': 'text/css; charset=utf-8',
@@ -22,6 +29,29 @@ const TYPES = {
   '.svg': 'image/svg+xml',
   '.md': 'text/plain; charset=utf-8',
 };
+
+const git = (...args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' }).trim();
+
+function syncOnce() {
+  try {
+    git('fetch', 'origin', 'main');
+    const behind = git('rev-list', '--count', 'HEAD..origin/main');
+    if (behind === '0') return;
+    console.log(`main is ${behind} commit${behind === '1' ? '' : 's'} behind — pulling`);
+    // The local copy of catalog.json carries local URLs and is rebuilt right
+    // after the pull, so discard it first: keeping it would conflict with the
+    // upstream catalog on every sync.
+    try { git('checkout', '--', 'catalog.json'); } catch { /* not modified */ }
+    git('pull', '--rebase', '--autostash', 'origin', 'main');
+    execFileSync(process.execPath, ['scripts/build-catalog.mjs', '--no-counts'], {
+      cwd: ROOT,
+      env: { ...process.env, THEMES_CDN_BASE: process.env.THEMES_CDN_BASE || LOCAL_BASE },
+    });
+    console.log('catalog rebuilt for local serving');
+  } catch (error) {
+    console.log(`sync skipped: ${error.message.split('\n')[0]}`);
+  }
+}
 
 const server = createServer(async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -45,5 +75,7 @@ const server = createServer(async (req, res) => {
 server.listen(PORT, '127.0.0.1', () => {
   console.log(`themes dev server on http://127.0.0.1:${PORT}/ (Ctrl+C to stop)`);
   console.log(`  client:  VITE_TELIUM_THEMES_URL=http://127.0.0.1:${PORT}/catalog.json`);
-  console.log(`  catalog: THEMES_CDN_BASE=http://127.0.0.1:${PORT} node scripts/build-catalog.mjs --no-counts`);
+  console.log(`  syncing main from origin every ${Math.round(SYNC_MS / 1000)}s (merged themes arrive automatically)`);
+  syncOnce();
+  setInterval(syncOnce, SYNC_MS).unref();
 });
