@@ -72,7 +72,12 @@ const server = createServer(async (req, res) => {
     const file = join(ROOT, path === '/' ? 'catalog.json' : path);
     if (!file.startsWith(ROOT)) throw new Error('outside root');
     const body = await readFile(file);
-    res.writeHead(200, { 'Content-Type': TYPES[extname(file).toLowerCase()] || 'application/octet-stream' });
+    // Content-Length is what turns the client's download bar from a pulsing
+    // guess into a real percentage — serve it, don't make Node chunk.
+    res.writeHead(200, {
+      'Content-Type': TYPES[extname(file).toLowerCase()] || 'application/octet-stream',
+      'Content-Length': body.length,
+    });
     res.end(body);
   } catch {
     res.writeHead(404, { 'Content-Type': 'text/plain' });
