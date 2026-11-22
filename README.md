@@ -134,9 +134,11 @@ testing covers the client; a private test repo covers the pipeline.
 ### 1. The client, fully local (no GitHub at all)
 
 ```bash
-# In the themes repo:
-THEMES_CDN_BASE=http://127.0.0.1:8787 node scripts/build-catalog.mjs --no-counts
-node scripts/dev-serve.mjs           # serves catalog + themes + thumbnails
+# In the themes repo — one command:
+node scripts/dev-serve.mjs
+# serves catalog + themes + thumbnails, AND every 30s pulls main from
+# origin and rebuilds the catalog with local URLs (THEMES_SYNC_MS tunes
+# the interval), so merged submissions arrive without touching anything.
 
 # In telium/web (restart the dev server after setting this):
 VITE_TELIUM_THEMES_URL=http://127.0.0.1:8787/catalog.json npm run dev
@@ -147,7 +149,10 @@ thumbnails, search, install/apply/remove, favorites, and the trending row
 all work. To exercise download counts and the weekly rotation, hand-edit
 `downloads` in `catalog.json` (the local build writes zeros) — trending is a
 pure function of those numbers and the ISO week, so changing counts and
-reload shows the same card order a real week boundary would produce.
+reload shows the same card order a real week boundary would produce. The
+client refreshes its catalog copy every 5 minutes, so a theme merged on
+GitHub appears in the app within about five minutes of the sync — no cache
+surgery.
 
 ### 2. The submission pipeline, in a private test repo
 
