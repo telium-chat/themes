@@ -1,10 +1,10 @@
 /**
  * @name    Midnight Glass
  * @author  Telium
- * @version 2.0.0
- * @description Deep midnight blue with a cyan glass sheen — unmistakably not the default.
+ * @version 2.1.0
+ * @description Deep midnight blue with a cyan glass sheen, a shipped wallpaper, and its own wording.
  * @license MIT
- * @tags    dark, blue, cyan, glass, official
+ * @tags    dark, blue, cyan, glass, wallpaper, official
  * @website https://github.com/telium-chat/themes
 */
 
@@ -32,4 +32,21 @@
 .rail-tile__face,
 .panel {
   backdrop-filter: blur(6px);
+}
+
+/* The shipped wallpaper (background.svg, in this folder) behind a
+   translucent page: images ship inside the theme folder and the app
+   rewrites the filename to where the catalog serves them from. */
+body {
+  background: url('background.svg') center / cover no-repeat fixed, oklch(16% 0.03 250);
+}
+
+:root {
+  --background: oklch(16% 0.03 250 / 62%);
+  --background-secondary: oklch(18.5% 0.034 250 / 58%);
+  --surface: oklch(20% 0.038 250 / 66%);
+  --surface-secondary: oklch(23.5% 0.042 250 / 62%);
+  --surface-tertiary: oklch(27% 0.046 250 / 58%);
+  --rail: oklch(14% 0.028 250 / 40%);
+  --strip: oklch(13.5% 0.026 250 / 40%);
 }

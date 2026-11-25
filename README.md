@@ -60,7 +60,45 @@ The file must start with a BetterDiscord meta block; `@name`, `@author` and
 Optional header fields the marketplace understands: `@version`, `@license`,
 `@tags` (comma-separated), `@website`, `@source`, `@authorLink`.
 
-Put a thumbnail at `themes/<id>/thumbnail.png` (jpg/webp also accepted,
+### Images, wallpapers, designs
+
+A theme folder may ship up to **10 image files** (png / jpg / jpeg / webp /
+gif / svg, ≤2 MB each) alongside the CSS. Reference them by bare filename and
+the app rewrites the name to the catalog URL at injection time:
+
+```css
+body {
+  background: url('background.svg') center / cover no-repeat fixed, oklch(16% 0.03 250);
+}
+:root {
+  /* Translucent surfaces let the wallpaper show through. */
+  --background: oklch(16% 0.03 250 / 62%);
+}
+```
+
+The validator checks that every relative `url(...)` names a file the folder
+actually ships — a theme whose wallpaper is missing renders broken and never
+reaches the marketplace. Absolute `https://` URLs pass through untouched.
+
+### Changing the app's wording
+
+An optional `strings.json` (≤16 KB, ≤400 entries, values ≤200 chars) lets a
+theme reword UI strings:
+
+```json
+{
+  "settings.theme.locked": "Midnight Glass is on, so the included palettes are paused."
+}
+```
+
+Only keys the running app actually knows take effect — a theme cannot invent
+new screens or rename things that don't exist, and unknown keys are dropped
+at apply time. Interpolation placeholders in the original string (like
+`{count}`) should be kept in the override or the sentence will lose its
+number. The strings apply while the theme is active and revert when it is
+turned off.
+
+Put a thumbnail at `themes/<id>/thumbnail.png` (jpg/webp/svg also accepted,
 ≤200 KB). Themes are capped at 512 KB.
 
 ### What a theme can style

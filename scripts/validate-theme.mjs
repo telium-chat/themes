@@ -12,6 +12,57 @@ import { join } from 'node:path';
 export const MAX_THEME_BYTES = 512 * 1024;
 export const MAX_THUMBNAIL_BYTES = 200 * 1024;
 export const THUMBNAIL_TYPES = new Set(['png', 'jpg', 'jpeg', 'webp', 'svg']);
+/// Image assets a theme may ship (backgrounds, textures): referenced from the
+/// CSS by bare filename, served through the catalog as absolute URLs.
+export const MAX_ASSET_BYTES = 2 * 1024 * 1024;
+export const MAX_ASSETS = 10;
+export const ASSET_TYPES = new Set(['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg']);
+/// The theme's string overrides: a flat object of UI-key to text. Which keys
+/// exist is the running build's business (unknown keys are dropped at apply
+/// time); here it is shape and size only.
+export const MAX_STRINGS_BYTES = 16 * 1024;
+export const MAX_STRINGS = 400;
+export const MAX_STRING_KEY = 120;
+export const MAX_STRING_VALUE = 200;
+const STRING_KEY = /^[A-Za-z0-9._-]{1,120}$/;
+
+/// Parses and shape-checks strings.json — flat object, known-shape keys,
+/// short string values. Returns `{ strings, errors }`.
+export function parseStringsJson(rawText) {
+  const errors = [];
+  if (rawText === undefined) return { strings: {}, errors };
+  if (typeof rawText !== 'string' || rawText.length > MAX_STRINGS_BYTES) {
+    return { strings: {}, errors: [`strings.json is missing or over the ${MAX_STRINGS_BYTES}-byte cap.`] };
+  }
+  let doc;
+  try {
+    doc = JSON.parse(rawText);
+  } catch {
+    return { strings: {}, errors: ['strings.json is not valid JSON.'] };
+  }
+  if (!doc || typeof doc !== 'object' || Array.isArray(doc)) {
+    return { strings: {}, errors: ['strings.json must be a flat object of key to string.'] };
+  }
+  const strings = {};
+  let count = 0;
+  for (const [key, value] of Object.entries(doc)) {
+    if (count >= MAX_STRINGS) {
+      errors.push(`strings.json holds more than ${MAX_STRINGS} entries; the rest were dropped.`);
+      break;
+    }
+    if (!STRING_KEY.test(key)) {
+      errors.push(`strings.json key "${key.slice(0, 40)}" — use letters, digits, dots, underscores, hyphens (max ${MAX_STRING_KEY} chars).`);
+      continue;
+    }
+    if (typeof value !== 'string' || !value) {
+      errors.push(`strings.json value for "${key}" must be a non-empty string.`);
+      continue;
+    }
+    strings[key] = value.length > MAX_STRING_VALUE ? `${value.slice(0, MAX_STRING_VALUE - 1)}…` : value;
+    count += 1;
+  }
+  return { strings, errors };
+}
 
 const META_LIMITS = { name: 64, author: 64, description: 400, version: 32, license: 64 };
 const MAX_TAGS = 8;
@@ -153,6 +204,8 @@ export function validateThemeDir(dir, id) {
   }
 
   try {
+    let assetCount = 0;
+    let sawStrings = false;
     for (const name of readdirSync(dir)) {
       const ext = name.split('.').pop().toLowerCase();
       if (name === `${id}.theme.css`) continue;
@@ -162,7 +215,35 @@ export function validateThemeDir(dir, id) {
         }
         continue;
       }
-      errors.push(`Unexpected file "${name}" — a theme directory holds one .theme.css and at most one thumbnail.`);
+      if (name === 'strings.json') {
+        sawStrings = true;
+        const { errors: stringErrors } = parseStringsJson(readFileSync(join(dir, name), 'utf8'));
+        errors.push(...stringErrors);
+        continue;
+      }
+      if (ASSET_TYPES.has(ext)) {
+        assetCount += 1;
+        if (assetCount > MAX_ASSETS) {
+          errors.push(`More than ${MAX_ASSETS} image assets — drop a few or merge them.`);
+          continue;
+        }
+        if (statSync(join(dir, name)).size > MAX_ASSET_BYTES) {
+          errors.push(`${name} is over the ${MAX_ASSET_BYTES / 1024 / 1024}MB image-asset cap.`);
+        }
+        continue;
+      }
+      errors.push(`Unexpected file "${name}" — a theme directory holds one .theme.css, at most one thumbnail, up to ${MAX_ASSETS} image assets, and optionally strings.json.`);
+    }
+    // A CSS that references a filename the folder does not ship would render
+    // a broken background: check url() names against what is here.
+    const shipped = new Set(readdirSync(dir));
+    for (const match of css.matchAll(/url\(\s*(['"]?)([^'")\s]+)\1\s*\)/g)) {
+      const ref = match[2];
+      if (/^([a-z]+:)?\/\//i.test(ref) || ref.startsWith('data:') || ref.startsWith('#') || ref.startsWith('var(')) continue;
+      const bare = ref.split('/').pop();
+      if (!shipped.has(bare)) {
+        errors.push(`The CSS references "${ref}" but that file is not in the theme folder — ship it alongside the .theme.css.`);
+      }
     }
   } catch { /* readdir errors surface through the missing-file path above */ }
 

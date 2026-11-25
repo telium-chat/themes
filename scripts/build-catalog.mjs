@@ -10,7 +10,7 @@
 import { readdirSync, statSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { parseThemeMeta } from './validate-theme.mjs';
+import { parseThemeMeta, parseStringsJson, ASSET_TYPES, MAX_ASSETS } from './validate-theme.mjs';
 
 const THEMES_DIR = 'themes';
 const DOWNLOADS_FILE = 'data/downloads.json';
@@ -89,6 +89,8 @@ export function buildCatalog({ root = process.cwd(), counts = {} } = {}) {
       downloads: counts[id] || 0,
       thumbnailUrl: thumbnailUrlFor(id, dir),
       cssUrl: cssUrlFor(id),
+      assets: assetsFor(id, dir),
+      strings: stringsFor(dir),
     });
   }
   return { generatedAt: new Date().toISOString(), themes };
@@ -105,6 +107,34 @@ const thumbnailUrlFor = (id, dir) => {
     }
   } catch { /* fall through */ }
   return null;
+};
+
+/// Image assets the CSS references by bare filename: `{ "background.svg": url }`.
+/// The client rewrites those filenames into these URLs at injection time.
+const assetsFor = (id, dir) => {
+  const assets = {};
+  try {
+    let count = 0;
+    for (const name of readdirSync(dir)) {
+      if (name.startsWith('thumbnail.')) continue;
+      const ext = name.split('.').pop().toLowerCase();
+      if (!ASSET_TYPES.has(ext)) continue;
+      if (count >= MAX_ASSETS) break;
+      assets[name] = `${CDN_BASE}/themes/${id}/${name}`;
+      count += 1;
+    }
+  } catch { /* fall through */ }
+  return assets;
+};
+
+/// Inline string overrides from strings.json, if the theme ships them.
+const stringsFor = (dir) => {
+  try {
+    const { strings } = parseStringsJson(readFileSync(join(dir, 'strings.json'), 'utf8'));
+    return Object.keys(strings).length ? strings : {};
+  } catch {
+    return {};
+  }
 };
 // ---------------------------------------------------------------------- main
 
