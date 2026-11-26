@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-25T21:37:12.423Z",
+  "generatedAt": "2026-11-26T02:53:16.636Z",
   "themes": [
     {
       "id": "ember-glow",
@@ -16,7 +16,7 @@
       "license": "MIT",
       "downloads": 0,
       "thumbnailUrl": null,
-      "cssUrl": "http://127.0.0.1:8787/themes/ember-glow/ember-glow.theme.css",
+      "cssUrl": "https://cdn.jsdelivr.net/gh/telium-chat/themes@main/themes/ember-glow/ember-glow.theme.css",
       "assets": {},
       "strings": {}
     },
@@ -36,10 +36,10 @@
       ],
       "license": "MIT",
       "downloads": 0,
-      "thumbnailUrl": "http://127.0.0.1:8787/themes/midnight-glass/thumbnail.svg",
-      "cssUrl": "http://127.0.0.1:8787/themes/midnight-glass/midnight-glass.theme.css",
+      "thumbnailUrl": "https://cdn.jsdelivr.net/gh/telium-chat/themes@main/themes/midnight-glass/thumbnail.svg",
+      "cssUrl": "https://cdn.jsdelivr.net/gh/telium-chat/themes@main/themes/midnight-glass/midnight-glass.theme.css",
       "assets": {
-        "background.svg": "http://127.0.0.1:8787/themes/midnight-glass/background.svg"
+        "background.svg": "https://cdn.jsdelivr.net/gh/telium-chat/themes@main/themes/midnight-glass/background.svg"
       },
       "strings": {
         "settings.market.community": "From the community — glass editions",
@@ -61,8 +61,8 @@
       ],
       "license": "MIT",
       "downloads": 0,
-      "thumbnailUrl": "http://127.0.0.1:8787/themes/warm-paper/thumbnail.svg",
-      "cssUrl": "http://127.0.0.1:8787/themes/warm-paper/warm-paper.theme.css",
+      "thumbnailUrl": "https://cdn.jsdelivr.net/gh/telium-chat/themes@main/themes/warm-paper/thumbnail.svg",
+      "cssUrl": "https://cdn.jsdelivr.net/gh/telium-chat/themes@main/themes/warm-paper/warm-paper.theme.css",
       "assets": {},
       "strings": {}
     }
