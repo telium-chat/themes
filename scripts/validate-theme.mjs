@@ -8,15 +8,20 @@
 
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { checkThemeUrls, themeMayReword } from './theme-policy.mjs';
 
 export const MAX_THEME_BYTES = 512 * 1024;
 export const MAX_THUMBNAIL_BYTES = 200 * 1024;
 export const THUMBNAIL_TYPES = new Set(['png', 'jpg', 'jpeg', 'webp', 'svg']);
-/// Image assets a theme may ship (backgrounds, textures): referenced from the
-/// CSS by bare filename, served through the catalog as absolute URLs.
+/// Assets a theme may ship — images (backgrounds, textures) and font files
+/// for `@font-face`: referenced from the CSS by bare filename, served through
+/// the catalog as absolute URLs. Fonts ship here rather than loading from a
+/// font CDN, because the client lets themes fetch only from this catalog.
 export const MAX_ASSET_BYTES = 2 * 1024 * 1024;
 export const MAX_ASSETS = 10;
-export const ASSET_TYPES = new Set(['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg']);
+export const IMAGE_TYPES = new Set(['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg']);
+export const FONT_TYPES = new Set(['woff2', 'woff', 'ttf', 'otf']);
+export const ASSET_TYPES = new Set([...IMAGE_TYPES, ...FONT_TYPES]);
 /// The theme's string overrides: a flat object of UI-key to text. Which keys
 /// exist is the running build's business (unknown keys are dropped at apply
 /// time); here it is shape and size only.
@@ -56,6 +61,10 @@ export function parseStringsJson(rawText) {
     }
     if (typeof value !== 'string' || !value) {
       errors.push(`strings.json value for "${key}" must be a non-empty string.`);
+      continue;
+    }
+    if (!themeMayReword(key)) {
+      errors.push(`strings.json rewords "${key}", which themes may not change (security, sign-in and safety wording, shared buttons, and the theme's own off switch stay as Telium wrote them).`);
       continue;
     }
     strings[key] = value.length > MAX_STRING_VALUE ? `${value.slice(0, MAX_STRING_VALUE - 1)}…` : value;
@@ -190,6 +199,17 @@ export function validateThemeDir(dir, id) {
   // thumbnail walk so syntax problems surface alongside the format errors.
   for (const problem of lintCss(css)) errors.push(problem);
 
+  // The client refuses any theme that fetches from outside this catalog (an
+  // outside host sees the IP and online times of everyone wearing it) or
+  // uses @import; say so here instead of shipping a theme that never applies.
+  const policy = checkThemeUrls(css);
+  if (policy.imports) {
+    errors.push('The theme uses @import, which Telium does not allow. Put the imported CSS into the theme file itself.');
+  }
+  if (policy.blocked.length) {
+    errors.push(`The theme loads files from ${policy.blocked.join(', ')}. Telium only lets themes load files from this catalog: ship images and fonts in the theme folder and reference them by filename, or embed them as data: URLs.`);
+  }
+
   for (const key of ['name', 'author', 'description']) {
     if (!meta[key]) errors.push(`The header is missing @${key}.`);
   }
@@ -224,15 +244,15 @@ export function validateThemeDir(dir, id) {
       if (ASSET_TYPES.has(ext)) {
         assetCount += 1;
         if (assetCount > MAX_ASSETS) {
-          errors.push(`More than ${MAX_ASSETS} image assets — drop a few or merge them.`);
+          errors.push(`More than ${MAX_ASSETS} assets (images and fonts) — drop a few or merge them.`);
           continue;
         }
         if (statSync(join(dir, name)).size > MAX_ASSET_BYTES) {
-          errors.push(`${name} is over the ${MAX_ASSET_BYTES / 1024 / 1024}MB image-asset cap.`);
+          errors.push(`${name} is over the ${MAX_ASSET_BYTES / 1024 / 1024}MB asset cap.`);
         }
         continue;
       }
-      errors.push(`Unexpected file "${name}" — a theme directory holds one .theme.css, at most one thumbnail, up to ${MAX_ASSETS} image assets, and optionally strings.json.`);
+      errors.push(`Unexpected file "${name}" — a theme directory holds one .theme.css, at most one thumbnail, up to ${MAX_ASSETS} image or font assets, and optionally strings.json.`);
     }
     // A CSS that references a filename the folder does not ship would render
     // a broken background: check url() names against what is here.
