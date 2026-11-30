@@ -60,10 +60,10 @@ The file must start with a BetterDiscord meta block; `@name`, `@author` and
 Optional header fields the marketplace understands: `@version`, `@license`,
 `@tags` (comma-separated), `@website`, `@source`, `@authorLink`.
 
-### Images, wallpapers, designs
+### Images, wallpapers, fonts
 
-A theme folder may ship up to **10 image files** (png / jpg / jpeg / webp /
-gif / svg, ≤2 MB each) alongside the CSS. Reference them by bare filename and
+A theme folder may ship up to **10 assets**: images (png / jpg / jpeg / webp /
+gif / svg) and fonts (woff2 / woff / ttf / otf), ≤2 MB each, alongside the CSS. Reference them by bare filename and
 the app rewrites the name to the catalog URL at injection time:
 
 ```css
@@ -76,9 +76,33 @@ body {
 }
 ```
 
+Fonts work the same way. Ship the file and point the app's font variables at it:
+
+```css
+@font-face {
+  font-family: 'Inter';
+  src: url('inter.woff2') format('woff2');
+}
+:root {
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-mono: ui-monospace, monospace;
+}
+```
+
 The validator checks that every relative `url(...)` names a file the folder
 actually ships — a theme whose wallpaper is missing renders broken and never
-reaches the marketplace. Absolute `https://` URLs pass through untouched.
+reaches the marketplace.
+
+### Where a theme may load files from
+
+Every `url(...)` in CSS is a network request, and whoever runs the server it
+points at sees the IP address and online times of everyone using the theme.
+So the Telium client only lets a theme load files from **this catalog**
+(`cdn.jsdelivr.net/gh/telium-chat/themes@main/…`), from `data:` URLs, or by
+relative filename. Anything else, including font CDNs and image hosts, makes
+the client refuse the whole theme, and `@import` is refused outright. The
+validator applies the same rules, so a submission finds out at review time.
+Ship images and fonts in the theme folder instead.
 
 ### Changing the app's wording
 
@@ -90,6 +114,12 @@ theme reword UI strings:
   "settings.theme.locked": "Midnight Glass is on, so the included palettes are paused."
 }
 ```
+
+Some wording can't be changed: sign-in, recovery, encryption, verification
+and other security text, permissions, update warnings, errors, the shared
+buttons (`common.*`), and the controls that turn the theme off. The validator
+rejects those keys and the client ignores them, because a theme should never
+be able to make a "Cancel" button read "Confirm".
 
 Only keys the running app actually knows take effect — a theme cannot invent
 new screens or rename things that don't exist, and unknown keys are dropped
@@ -115,7 +145,7 @@ override variables on `:root`:
 | `--accent`, `--accent-solid`, `--accent-hover`, `--accent-soft` | links, buttons, highlights |
 | `--rail`, `--rail-hover`, `--rail-active`, `--strip` | the guild rail |
 
-But this is full BetterDiscord parity — arbitrary selectors are allowed too
+Arbitrary selectors are allowed too, as in BetterDiscord
 (`.rail-tile__face { border-radius: 9999px; }` and so on). The theme engine
 layers the file over the app's own palette; the six-knob schemes in the app
 keep working underneath.
